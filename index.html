@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Embedded Radar · 嵌入式开源雷达</title>
+<style>
+:root{
+  --bg:#0b0e13; --bg2:#11161e; --bg3:#161d27; --line:#232c39;
+  --fg:#e8edf5; --fg2:#9aa8bb; --fg3:#66748a;
+  --accent:#ff8a4c; --accent2:#3ddcbe; --accent3:#7aa2ff;
+  --shadow:0 12px 40px rgba(0,0,0,.45);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.6;
+  background-image:linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px);
+  background-size:44px 44px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+::selection{background:rgba(255,138,76,.35)}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a3546;border-radius:9px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- shell ---------- */
+.top{position:sticky;top:0;z-index:60;background:rgba(11,14,19,.9);backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line)}
+.topin{max-width:1400px;margin:0 auto;height:62px;display:flex;align-items:center;gap:26px;padding:0 26px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:700;font-size:16px;letter-spacing:-.4px;white-space:nowrap}
+.logo{width:28px;height:28px;border:1.5px solid var(--accent);border-radius:7px;position:relative;flex:none}
+.logo:after{content:"";position:absolute;inset:6px;border:1.5px solid var(--accent2);border-radius:2px}
+.logo:before{content:"";position:absolute;width:5px;height:5px;background:var(--accent);border-radius:50%;top:-3px;left:-3px;box-shadow:26px 0 var(--accent),0 26px var(--accent2),26px 26px var(--accent2)}
+.brand span{color:var(--accent)}
+.nav{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{background:none;border:0;color:var(--fg2);padding:8px 13px;border-radius:7px;cursor:pointer;
+  white-space:nowrap;font-size:13px;transition:.16s}
+.nav button:hover{color:var(--fg);background:var(--bg3)}
+.nav button.on{color:var(--accent);background:rgba(255,138,76,.1)}
+.nav button.on:before{content:"▸ ";font-family:var(--mono)}
+.stamp{font-family:var(--mono);font-size:11px;color:var(--fg3);white-space:nowrap;display:flex;align-items:center;gap:7px}
+.dot{width:6px;height:6px;background:var(--accent2);border-radius:50%;box-shadow:0 0 9px var(--accent2)}
+.wrap{max-width:1400px;margin:0 auto;padding:30px 26px 90px}
+.view{display:none;animation:fade .28s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- common ---------- */
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:2.4px;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(30px,4.6vw,54px);line-height:1.13;letter-spacing:-1.6px;font-weight:750}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{color:var(--fg2);font-size:16px;max-width:760px;margin-top:16px;line-height:1.8}
+h2{font-size:22px;letter-spacing:-.5px;margin-bottom:6px;font-weight:700}
+.sec{margin-top:52px}
+.sechead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sechead p{color:var(--fg3);font-size:13px}
+.tag{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;
+  padding:3px 8px;border:1px solid var(--line);border-radius:5px;color:var(--fg2);background:var(--bg2)}
+.tag.a{color:var(--accent);border-color:rgba(255,138,76,.35);background:rgba(255,138,76,.07)}
+.tag.b{color:var(--accent2);border-color:rgba(61,220,190,.3);background:rgba(61,220,190,.07)}
+.tag.c{color:var(--accent3);border-color:rgba(122,162,255,.3);background:rgba(122,162,255,.07)}
+.mono{font-family:var(--mono)}
+.muted{color:var(--fg3)}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border:1px solid var(--line);
+  background:var(--bg2);border-radius:8px;cursor:pointer;font-size:13px;transition:.16s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#171009;font-weight:650}
+.btn.pri:hover{background:#ffa06a;color:#171009}
+.btn.sm{padding:6px 11px;font-size:12px}
+
+/* ---------- overview ---------- */
+.hero{padding:36px 0 6px;position:relative}
+.hero:after{content:"";position:absolute;right:-40px;top:-50px;width:420px;height:420px;
+  background:radial-gradient(circle,rgba(255,138,76,.09),transparent 65%);pointer-events:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:38px}
+.kpi{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--accent)}
+.kpi:nth-child(2):before{background:var(--accent2)}.kpi:nth-child(3):before{background:var(--accent3)}.kpi:nth-child(4):before{background:#c39cff}
+.kpi .n{font-family:var(--mono);font-size:31px;font-weight:700;letter-spacing:-1.5px;line-height:1.1}
+.kpi .l{color:var(--fg2);font-size:12.5px;margin-top:8px}
+.kpi .s{color:var(--fg3);font-size:11px;margin-top:3px;font-family:var(--mono)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px}
+.panel h3{font-size:14px;margin-bottom:18px;display:flex;align-items:center;gap:9px}
+.panel h3:before{content:"";width:3px;height:13px;background:var(--accent);border-radius:2px}
+.bar{display:flex;align-items:center;gap:12px;margin-bottom:11px;font-size:12.5px}
+.bar .nm{width:88px;color:var(--fg2);font-family:var(--mono);font-size:11.5px;flex:none}
+.bar .track{flex:1;height:8px;background:var(--bg3);border-radius:5px;overflow:hidden}
+.bar .fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),#ffc38f)}
+.bar .v{width:52px;text-align:right;font-family:var(--mono);color:var(--fg2);font-size:11.5px;flex:none}
+.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.catcard{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:16px 17px;cursor:pointer;transition:.18s}
+.catcard:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:var(--shadow)}
+.catcard .ic{font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:10px}
+.catcard .t{font-size:14px;font-weight:650;margin-bottom:5px}
+.catcard .d{font-size:11.5px;color:var(--fg3);line-height:1.55;min-height:36px}
+.catcard .n{font-family:var(--mono);font-size:12px;color:var(--accent2);margin-top:11px}
+.newrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.newrow:last-child{border:0}
+.newrow .rk{font-family:var(--mono);color:var(--fg3);width:24px;flex:none;font-size:12px}
+.newrow .info{flex:1;min-width:0}
+.newrow .info a{font-weight:620;font-size:13.5px}
+.newrow .info a:hover{color:var(--accent)}
+.newrow .info p{font-size:11.5px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.newrow .st{font-family:var(--mono);color:var(--accent);font-size:13px;flex:none}
+.newrow .dt{font-family:var(--mono);color:var(--fg3);font-size:11px;flex:none;width:78px;text-align:right}
+.insmini{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px}
+.imin{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:18px}
+.imin .no{font-family:var(--mono);color:var(--accent);font-size:11px;letter-spacing:1px}
+.imin b{display:block;font-size:14px;margin:9px 0 8px;line-height:1.45}
+.imin p{font-size:12px;color:var(--fg3);line-height:1.7}
+
+/* ---------- radar ---------- */
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.search{flex:1;min-width:240px;position:relative}
+.search input{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:9px;
+  padding:11px 14px 11px 38px;outline:none;transition:.16s}
+.search input:focus{border-color:var(--accent)}
+.search:before{content:"⌕";position:absolute;left:13px;top:8px;font-size:20px;color:var(--fg3)}
+select{background:var(--bg2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+.chip{padding:6px 12px;border:1px solid var(--line);background:var(--bg2);border-radius:20px;
+  cursor:pointer;font-size:12px;color:var(--fg2);transition:.16s}
+.chip:hover{border-color:var(--fg3);color:var(--fg)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#171009;font-weight:650}
+.count{font-family:var(--mono);font-size:11.5px;color:var(--fg3);margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:13px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:16px 17px;
+  cursor:pointer;transition:.18s;display:flex;flex-direction:column;min-height:158px;position:relative;overflow:hidden}
+.card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow)}
+.card .ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card .nm{font-size:14.5px;font-weight:680;letter-spacing:-.2px;word-break:break-word;line-height:1.35}
+.card .ow{font-family:var(--mono);font-size:10.5px;color:var(--fg3);margin-top:3px}
+.card .st{font-family:var(--mono);color:var(--accent);font-size:14px;font-weight:650;flex:none}
+.card .st small{display:block;font-size:10px;color:var(--fg3);text-align:right;font-weight:400}
+.card .de{font-size:12px;color:var(--fg2);line-height:1.6;margin:11px 0;flex:1;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .ft{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.card .note{position:absolute;right:0;top:0;width:4px;height:100%;background:var(--accent2);opacity:.55}
+.more{display:flex;justify-content:center;margin-top:24px}
+.empty{text-align:center;padding:60px 20px;color:var(--fg3)}
+
+/* ---------- drawer ---------- */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:90;display:none}
+.mask.on{display:block}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--bg2);
+  border-left:1px solid var(--line);z-index:100;transform:translateX(102%);transition:transform .26s ease;
+  overflow-y:auto;padding:28px;box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+.drawer.on{transform:none}
+.drawer .x{position:absolute;right:20px;top:20px;background:var(--bg3);border:1px solid var(--line);
+  width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px}
+.dr h3{font-size:22px;letter-spacing:-.5px;margin:8px 0 4px}
+.dr .sub{font-family:var(--mono);font-size:11.5px;color:var(--fg3)}
+.dr .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}
+.dr .stats div{background:var(--bg3);border-radius:8px;padding:12px}
+.dr .stats b{font-family:var(--mono);font-size:18px;display:block}
+.dr .stats span{font-size:11px;color:var(--fg3)}
+.dr h4{font-size:12px;font-family:var(--mono);letter-spacing:1.5px;color:var(--accent);
+  margin:22px 0 10px;text-transform:uppercase}
+.dr p{font-size:13px;color:var(--fg2);line-height:1.8}
+.dr .topics{display:flex;flex-wrap:wrap;gap:6px}
+.dr .acts{display:flex;gap:9px;margin-top:26px;flex-wrap:wrap}
+
+/* ---------- deep dive ---------- */
+.deepgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:15px}
+.deepc{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px}
+.deepc .h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.deepc .t{font-size:15px;font-weight:680}
+.deepc .m{font-family:var(--mono);font-size:11px;color:var(--fg3);margin-top:4px}
+.deepc .stars{font-family:var(--mono);color:var(--accent);font-size:14px;flex:none}
+.deepc .why{font-size:12.5px;color:var(--fg2);line-height:1.75;margin:14px 0}
+.deepc .head{font-size:11.5px;color:var(--accent2);line-height:1.7;margin-bottom:12px}
+.files{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.file{font-family:var(--mono);font-size:10.5px;background:var(--bg3);border:1px solid var(--line);
+  padding:3px 7px;border-radius:5px;color:var(--fg3)}
+.file.hi{color:var(--accent2);border-color:rgba(61,220,190,.25)}
+.insfull{display:flex;flex-direction:column;gap:14px}
+.ins{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px 24px;display:grid;
+  grid-template-columns:52px 1fr;gap:18px}
+.ins .no{font-family:var(--mono);font-size:26px;color:var(--accent);opacity:.65;line-height:1.2}
+.ins b{font-size:16px;display:block;margin-bottom:9px}
+.ins p{font-size:13px;color:var(--fg2);line-height:1.85}
+.evs{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.ev{font-family:var(--mono);font-size:11px;padding:4px 9px;border:1px solid rgba(61,220,190,.25);
+  border-radius:6px;color:var(--accent2);background:rgba(61,220,190,.05);cursor:pointer}
+.ev:hover{background:rgba(61,220,190,.14)}
+
+/* ---------- leaders ---------- */
+.leadbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:22px}
+.prog{flex:1;min-width:200px}
+.prog .track{height:8px;background:var(--bg3);border-radius:5px;overflow:hidden;margin-top:8px}
+.prog .fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent3));border-radius:5px;transition:.25s}
+.prog .lb{font-size:12px;color:var(--fg2);font-family:var(--mono)}
+.leadgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:13px}
+.leadcard{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;gap:14px;transition:.18s}
+.leadcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+.leadcard.done{border-color:rgba(61,220,190,.45);background:linear-gradient(180deg,rgba(61,220,190,.05),var(--bg2))}
+.leadcard img{width:52px;height:52px;border-radius:11px;flex:none;background:var(--bg3);border:1px solid var(--line)}
+.leadcard .b{flex:1;min-width:0}
+.leadcard .n{font-family:var(--mono);font-weight:700;font-size:14px}
+.leadcard .n:hover{color:var(--accent)}
+.leadcard .f{font-size:11.5px;color:var(--accent2);margin:3px 0 6px}
+.leadcard .w{font-size:11.5px;color:var(--fg3);line-height:1.6;min-height:37px}
+.leadcard .r{font-family:var(--mono);font-size:10.5px;color:var(--fg3);margin-top:7px}
+.leadcard .r b{color:var(--accent)}
+.leadcard .ops{display:flex;gap:6px;margin-top:11px;align-items:center;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--fg3);cursor:pointer}
+.chk input{accent-color:var(--accent2);cursor:pointer}
+
+/* ---------- path ---------- */
+.path{position:relative;padding-left:38px}
+.path:before{content:"";position:absolute;left:11px;top:12px;bottom:12px;width:2px;
+  background:linear-gradient(180deg,var(--accent),var(--accent2),var(--accent3))}
+.stage{position:relative;margin-bottom:26px}
+.stage:before{content:"";position:absolute;left:-32px;top:22px;width:11px;height:11px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--accent)}
+.stage:nth-child(2):before{border-color:#ffb27a}.stage:nth-child(3):before{border-color:var(--accent2)}
+.stage:nth-child(4):before{border-color:var(--accent3)}
+.stbox{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.stbox .no{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:2px}
+.stbox h3{font-size:18px;margin:6px 0 3px}
+.stbox .sub{font-size:12.5px;color:var(--fg3)}
+.stbox .do{font-size:13px;color:var(--fg2);line-height:1.8;margin:14px 0;padding-left:14px;border-left:2px solid var(--line)}
+.reposline{display:flex;flex-wrap:wrap;gap:7px}
+.rp{font-family:var(--mono);font-size:11px;padding:5px 10px;border:1px solid var(--line);
+  border-radius:6px;color:var(--fg2);background:var(--bg3);cursor:pointer}
+.rp:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- blueprint ---------- */
+.bphero{background:linear-gradient(135deg,rgba(255,138,76,.12),rgba(61,220,190,.06));
+  border:1px solid rgba(255,138,76,.28);border-radius:14px;padding:30px}
+.bphero h1{font-size:36px}
+.pillars{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+.pil{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:20px}
+.pil .k{font-family:var(--mono);color:var(--accent);font-size:11px;letter-spacing:1px}
+.pil b{display:block;font-size:15px;margin:8px 0}
+.pil p{font-size:12.5px;color:var(--fg2);line-height:1.75}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px}
+.fnode{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:11px 14px;
+  font-size:12.5px;font-family:var(--mono);color:var(--fg2)}
+.fnode:last-child{border-color:var(--accent2);color:var(--accent2)}
+.arrow{color:var(--accent);font-family:var(--mono)}
+.mvp{list-style:none;margin-top:16px}
+.mvp li{padding:11px 0 11px 28px;border-bottom:1px solid var(--line);position:relative;font-size:13px;color:var(--fg2)}
+.mvp li:before{content:"✓";position:absolute;left:2px;color:var(--accent2);font-family:var(--mono)}
+.mvp li:last-child{border:0}
+.foot{margin-top:70px;padding-top:22px;border-top:1px solid var(--line);display:flex;
+  justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--fg3);font-size:11.5px;font-family:var(--mono)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);z-index:200;
+  background:var(--accent2);color:#06201b;padding:11px 20px;border-radius:9px;font-size:13px;font-weight:600;
+  transition:.25s;opacity:0;pointer-events:none}
+.toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+@media(max-width:900px){
+  .kpis,.catgrid,.pillars{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .topin{gap:12px;padding:0 14px}.stamp{display:none}
+  .wrap{padding:22px 14px 70px}
+  .deepgrid{grid-template-columns:1fr}
+  .ins{grid-template-columns:1fr;gap:6px}
+}
+@media(max-width:560px){.kpis,.catgrid,.pillars{grid-template-columns:1fr}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin">
+  <div class="brand"><div class="logo"></div>Embedded<span>Radar</span></div>
+  <div class="nav" id="nav"></div>
+  <div class="stamp"><span class="dot"></span>GITHUB LIVE · 2026-12-22</div>
+</div></div>
+
+<div class="wrap">
+  <div class="view on" id="v-overview"></div>
+  <div class="view" id="v-radar"></div>
+  <div class="view" id="v-deep"></div>
+  <div class="view" id="v-leaders"></div>
+  <div class="view" id="v-path"></div>
+  <div class="view" id="v-blueprint"></div>
+  <div class="foot">
+    <span>DATA: GitHub Connector (search_repositories / get_file_contents / list_commits / get_latest_release / search_users)</span>
+    <span>260 PROJECTS · 18 DEEP READS · 32 ACCOUNTS · GENERATED 2026-12-22</span>
+  </div>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="drawer" id="drawer"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.RADAR_DATA, P = D.projects, CL = D.catLabel, CD = D.catDesc;
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n>=1000 ? (n/1000).toFixed(n>=10000?0:1)+'k' : String(n);
+const comma = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const byName = Object.fromEntries(P.map(p=>[p.name,p]));
+let S = {view:'overview', q:'', cat:'all', sort:'radar', limit:36,
+         followed:new Set(JSON.parse(localStorage.getItem('radar.followed')||'[]'))};
+
+const VIEWS = [['overview','总览'],['radar','项目雷达'],['deep','标杆研读'],['leaders','大佬雷达'],['path','学习路线'],['blueprint','产品蓝图']];
+$('#nav').innerHTML = VIEWS.map(([k,t])=>`<button data-v="${k}" class="${k===S.view?'on':''}">${t}</button>`).join('');
+$('#nav').onclick = e => { const b=e.target.closest('button[data-v]'); if(b) go(b.dataset.v); };
+function go(v){
+  S.view=v;
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  $('#v-'+v).classList.add('on');
+  $('#nav').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200);}
+function copy(t){navigator.clipboard?.writeText(t).then(()=>toast('已复制到剪贴板')).catch(()=>toast('复制失败'));}
+
+/* ============ OVERVIEW ============ */
+function renderOverview(){
+  const st=D.stats;
+  const langBars=st.lang.map(([k,v])=>`<div class="bar"><div class="nm">${esc(k)}</div>
+    <div class="track"><div class="fill" style="width:${(v/st.lang[0][1]*100).toFixed(1)}%"></div></div>
+    <div class="v">${v}</div></div>`).join('');
+  const cats=st.cat.map(([k,n,l])=>`<div class="catcard" data-cat="${k}"><div class="ic">// ${k.toUpperCase()}</div>
+    <div class="t">${esc(l)}</div><div class="d">${esc(CD[k])}</div><div class="n">${n} 个项目 →</div></div>`).join('');
+  const fresh=P.filter(p=>p.new26).sort((a,b)=>b.stars-a.stars).slice(0,9).map((p,i)=>
+    `<div class="newrow"><div class="rk">${String(i+1).padStart(2,'0')}</div><div class="info">
+      <a href="${p.url}" target="_blank" rel="noopener">${esc(p.name)}</a><p>${esc(p.desc||'—')}</p></div>
+      <div class="st">★ ${fmt(p.stars)}</div><div class="dt">${p.created}</div></div>`).join('');
+  const ins=D.insights.slice(0,3).map(x=>`<div class="imin"><div class="no">${x.no} / ${esc(x.tag)}</div>
+    <b>${esc(x.title)}</b><p>${esc(x.body.slice(0,110))}…</p></div>`).join('');
+  $('#v-overview').innerHTML=`
+  <div class="hero"><div class="eyebrow">EMBEDDED OPEN-SOURCE INTELLIGENCE · 2026</div>
+    <h1>把嵌入式开源生态，<br>变成一张<em>可导航的地图</em></h1>
+    <p class="lead">基于 GitHub 连接器实时检索 ${comma(D.stats.total)} 个精选嵌入式项目，深读 ${D.stats.deep} 个标杆仓库的
+      README、目录结构、发布节奏与提交活跃度，提炼出 5 条技术趋势、4 阶段学习路线与一份可落地的产品蓝图。</p>
+    <div style="display:flex;gap:10px;margin-top:26px;flex-wrap:wrap">
+      <button class="btn pri" data-go="radar">探索项目雷达 →</button>
+      <button class="btn" data-go="deep">查看深度研读</button>
+      <button class="btn" data-go="blueprint">产品蓝图</button></div>
+    <div class="kpis">
+      <div class="kpi"><div class="n">${comma(st.total)}</div><div class="l">精选开源项目</div><div class="s">8 TRACKS · 25 QUERIES</div></div>
+      <div class="kpi"><div class="n">${fmt(st.stars)}</div><div class="l">累计 GitHub Stars</div><div class="s">${comma(st.stars)} TOTAL</div></div>
+      <div class="kpi"><div class="n">${st.deep}</div><div class="l">深度研读仓库</div><div class="s">README + TREE + RELEASE</div></div>
+      <div class="kpi"><div class="n">${st.new26}</div><div class="l">2026 年新锐项目</div><div class="s">CREATED IN 2026</div></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sechead"><div><h2>生态切片</h2><p class="muted">语言构成与赛道分布，点击赛道直达项目雷达</p></div></div>
+    <div class="grid2">
+      <div class="panel"><h3>主语言分布</h3>${langBars}
+        <p class="muted" style="font-size:11.5px;margin-top:16px">C / C++ 仍占主导（${st.lang.filter(x=>['C','C++'].includes(x[0])).reduce((a,b)=>a+b[1],0)} 个），
+        Rust 已形成稳定第二阵营（${(st.lang.find(x=>x[0]==='Rust')||['Rust',0])[1]} 个）。</p></div>
+      <div class="panel"><h3>活跃度快照</h3>
+        <div class="bar"><div class="nm">7 天内更新</div><div class="track"><div class="fill" style="width:${(st.fresh7/st.total*100).toFixed(1)}%"></div></div><div class="v">${st.fresh7}</div></div>
+        <div class="bar"><div class="nm">2026 新建</div><div class="track"><div class="fill" style="width:${(st.new26/st.total*100).toFixed(1)}%"></div></div><div class="v">${st.new26}</div></div>
+        <div class="bar"><div class="nm">深度研读</div><div class="track"><div class="fill" style="width:${(st.deep/st.total*100).toFixed(1)}%"></div></div><div class="v">${st.deep}</div></div>
+        <div class="bar"><div class="nm">大佬账号</div><div class="track"><div class="fill" style="width:${(st.leaders/st.total*100).toFixed(1)}%"></div></div><div class="v">${st.leaders}</div></div>
+        <p class="muted" style="font-size:11.5px;margin-top:16px">数据采集自 GitHub 官方搜索与仓库接口，星标、更新时间与发布信息均为 2026-12-22 实时快照。</p>
+      </div>
+    </div>
+  </div>
+  <div class="sec"><div class="sechead"><div><h2>八大赛道</h2><p class="muted">从 RTOS 到端侧 Agent，生态已经分层</p></div></div><div class="catgrid">${cats}</div></div>
+  <div class="sec"><div class="sechead"><div><h2>2026 新锐榜</h2><p class="muted">当年创建且已获千星以上的项目</p></div></div>
+    <div class="panel" style="padding:6px 22px">${fresh}</div></div>
+  <div class="sec"><div class="sechead"><div><h2>核心洞察</h2><p class="muted">完整版见「标杆研读」</p></div>
+    <button class="btn sm" data-go="deep">查看 5 条洞察 →</button></div><div class="insmini">${ins}</div></div>`;
+  bindGo(); bindCats();
+}
+function bindGo(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));}
+function bindCats(){document.querySelectorAll('.catcard').forEach(c=>c.onclick=()=>{S.cat=c.dataset.cat;go('radar');renderRadar();});}
+
+/* ============ RADAR ============ */
+function filtered(){
+  let a=P.filter(p=>(S.cat==='all'||p.cat===S.cat) &&
+    (!S.q || (p.name+' '+p.desc+' '+p.topics.join(' ')+' '+p.lang).toLowerCase().includes(S.q.toLowerCase())));
+  const f={radar:(x,y)=>y.radar-x.radar, stars:(x,y)=>y.stars-x.stars,
+    fresh:(x,y)=>x.fresh-y.fresh, new:(x,y)=>(y.new26-x.new26)||(y.stars-x.stars),
+    forks:(x,y)=>y.forks-x.forks};
+  return a.sort(f[S.sort]);
+}
+function renderRadar(){
+  $('#v-radar').innerHTML=`
+    <div class="eyebrow">PROJECT RADAR / ${D.stats.total} REPOS</div>
+    <h1 style="font-size:34px">项目雷达</h1>
+    <p class="lead" style="font-size:14px;margin-top:10px">按赛道、语言、星标与活跃度检索真实仓库；点击卡片查看研读笔记与元数据。</p>
+    <div style="margin-top:26px" class="controls">
+      <div class="search"><input id="q" placeholder="搜索项目名 / 描述 / topic / 语言…" value="${esc(S.q)}"></div>
+      <select id="sort">
+        <option value="radar">雷达综合分</option><option value="stars">星标最多</option>
+        <option value="fresh">最近更新</option><option value="new">2026 新锐</option><option value="forks">Fork 最多</option>
+      </select>
+      <button class="btn" id="reset">重置</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="count" id="count"></div>
+    <div class="cards" id="cards"></div>
+    <div class="more" id="more"></div>`;
+  $('#chips').innerHTML=`<button class="chip ${S.cat==='all'?'on':''}" data-c="all">全部 ${P.length}</button>`+
+    D.stats.cat.map(([k,n,l])=>`<button class="chip ${S.cat===k?'on':''}" data-c="${k}">${esc(l)} ${n}</button>`).join('');
+  $('#chips').onclick=e=>{const c=e.target.closest('[data-c]');if(!c)return;S.cat=c.dataset.c;S.limit=36;renderRadar();};
+  $('#sort').value=S.sort;
+  $('#sort').onchange=e=>{S.sort=e.target.value;S.limit=36;paintCards();};
+  $('#q').oninput=e=>{S.q=e.target.value;S.limit=36;paintCards();};
+  $('#reset').onclick=()=>{S.q='';S.cat='all';S.sort='radar';S.limit=36;renderRadar();};
+  paintCards();
+}
+function paintCards(){
+  const a=filtered();
+  $('#count').textContent=`SHOWING ${Math.min(S.limit,a.length)} / ${a.length} REPOS · SORT: ${S.sort.toUpperCase()} · CAT: ${S.cat.toUpperCase()}`;
+  const cs=a.slice(0,S.limit).map(p=>`<div class="card" data-n="${esc(p.name)}">
+    ${p.note?'<div class="note"></div>':''}
+    <div class="ch"><div><div class="nm">${esc(p.short)}</div><div class="ow">${esc(p.owner)}</div></div>
+      <div class="st">★ ${fmt(p.stars)}<small>${p.fresh<=7?'活跃':p.fresh+'d 前'}</small></div></div>
+    <div class="de">${esc(p.desc||'—')}</div>
+    <div class="ft"><span class="tag ${p.cat==='ai'?'a':p.cat==='rust'?'b':'c'}">${esc(CL[p.cat])}</span>
+      <span class="tag">${esc(p.lang)}</span>
+      ${p.new26?'<span class="tag b">2026 NEW</span>':''}
+      ${p.note?'<span class="tag a">✦ 研读</span>':''}</div></div>`).join('');
+  $('#cards').innerHTML=cs||'<div class="empty">没有匹配的项目，试试更宽泛的关键词</div>';
+  $('#more').innerHTML = a.length>S.limit ? `<button class="btn" id="loadmore">加载更多（还有 ${a.length-S.limit} 个）</button>`:'';
+  if($('#loadmore')) $('#loadmore').onclick=()=>{S.limit+=36;paintCards();};
+  $('#cards').onclick=e=>{const c=e.target.closest('.card');if(c)openDrawer(c.dataset.n);};
+}
+function openDrawer(n){
+  const p=byName[n]; if(!p)return;
+  const d=D.deep.find(x=>x.name===n);
+  $('#drawer').innerHTML=`<button class="x" id="dx">✕</button>
+    <div class="dr"><div class="sub">${esc(p.owner)} / ${esc(p.lang)} / ${esc(CL[p.cat])}</div>
+    <h3>${esc(p.short)}</h3>
+    <div class="stats"><div><b>★ ${fmt(p.stars)}</b><span>STARS</span></div>
+      <div><b>${fmt(p.forks)}</b><span>FORKS</span></div>
+      <div><b>${p.issues}</b><span>OPEN ISSUES</span></div></div>
+    <h4>简介</h4><p>${esc(p.desc||'—')}</p>
+    ${p.note?`<h4>研读笔记</h4><p style="color:var(--fg);border-left:2px solid var(--accent);padding-left:14px">${esc(p.note)}</p>`:''}
+    ${d?`<h4>深度拆解</h4><p><b style="color:var(--accent2)">架构要点：</b>${esc(d.head)}</p>
+        <p style="margin-top:9px">${esc(d.why)}</p>
+        <h4>发布与活跃</h4><p>最新 Release <span class="mono" style="color:var(--accent)">${esc(d.release||'—')}</span>
+        （${esc(d.published||'—')}） · 最近提交 ${esc(d.last_commit||'—')} · README ${comma(d.readme_len)} 字符</p>
+        <h4>仓库结构（节选）</h4><div class="files">${d.root.map(f=>
+          `<span class="file ${/README|CONTRIBUTING|AGENTS|GOVERNANCE|ROADMAP|SECURITY|CMake|Cargo|docs|src|examples/.test(f)?'hi':''}">${esc(f)}</span>`).join('')}</div>
+        ${d.authors.length?`<h4>近期贡献者</h4><div class="topics">${d.authors.map(a=>`<a class="tag b" href="https://github.com/${esc(a)}" target="_blank" rel="noopener">@${esc(a)}</a>`).join('')}</div>`:''}`:''}
+    <h4>Topics</h4><div class="topics">${p.topics.map(t=>`<span class="tag">${esc(t)}</span>`).join('')||'<span class="muted">—</span>'}</div>
+    <h4>元数据</h4><p class="mono" style="font-size:11.5px">CREATED ${p.created} · UPDATED ${p.updated} · RADAR ${p.radar} · SCORE ${p.score}</p>
+    <div class="acts"><a class="btn pri" href="${p.url}" target="_blank" rel="noopener">在 GitHub 打开 ↗</a>
+      <button class="btn" id="cp">复制仓库名</button></div></div>`;
+  $('#drawer').classList.add('on');$('#mask').classList.add('on');
+  $('#dx').onclick=closeDrawer;$('#cp').onclick=()=>copy(p.name);
+}
+function closeDrawer(){$('#drawer').classList.remove('on');$('#mask').classList.remove('on');}
+$('#mask').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+/* ============ DEEP DIVE ============ */
+function renderDeep(){
+  const ins=D.insights.map(x=>`<div class="ins"><div class="no">${x.no}</div><div>
+    <span class="tag a">${esc(x.tag)}</span><b style="margin-top:10px">${esc(x.title)}</b><p>${esc(x.body)}</p>
+    <div class="evs">${x.evidence.map(e=>`<span class="ev" data-repo="${esc(e)}">${esc(e)} ↗</span>`).join('')}</div></div></div>`).join('');
+  const dc=D.deep.map(d=>`<div class="deepc"><div class="h"><div><div class="t">${esc(d.name)}</div>
+      <div class="m">RELEASE ${esc(d.release||'—')} · LAST ${esc(d.last_commit||'—')} · README ${comma(d.readme_len)}B</div></div>
+      <div class="stars">★ ${fmt(d.stars)}</div></div>
+    ${d.head?`<div class="head">▸ ${esc(d.head)}</div>`:''}
+    ${d.why?`<div class="why">${esc(d.why)}</div>`:''}
+    <div class="files">${d.root.map(f=>`<span class="file ${/README|CONTRIBUTING|AGENTS|GOVERNANCE|ROADMAP|SECURITY|CMake|Cargo|docs|src|examples|book|tests/.test(f)?'hi':''}">${esc(f)}</span>`).join('')}</div>
+    ${d.authors.length?`<div class="files" style="margin-top:9px">${d.authors.map(a=>`<span class="file hi">@${esc(a)}</span>`).join('')}</div>`:''}
+    <div style="margin-top:14px"><a class="btn sm" href="https://github.com/${esc(d.name)}" target="_blank" rel="noopener">打开仓库 ↗</a></div></div>`).join('');
+  $('#v-deep').innerHTML=`
+    <div class="eyebrow">DEEP READ / 18 FLAGSHIPS</div><h1 style="font-size:34px">标杆研读</h1>
+    <p class="lead" style="font-size:14px;margin-top:10px">逐个读取 README、根目录结构、最新 Release 与近期提交，从工程细节反推设计范式。</p>
+    <div class="sec" style="margin-top:30px"><div class="sechead"><div><h2>五条趋势洞察</h2><p class="muted">调研 → 深读 → 归纳</p></div></div><div class="insfull">${ins}</div></div>
+    <div class="sec"><div class="sechead"><div><h2>18 个标杆仓库拆解</h2><p class="muted">高亮文件为工程化关键文件</p></div></div><div class="deepgrid">${dc}</div></div>`;
+  document.querySelectorAll('[data-repo]').forEach(e=>e.onclick=()=>{
+    const n=e.dataset.repo;
+    if(byName[n]){openDrawer(n);}else{window.open('https://github.com/'+n,'_blank','noopener');}
+  });
+}
+
+/* ============ LEADERS ============ */
+function renderLeaders(){
+  const done=S.followed.size, total=D.leaders.length;
+  const cards=D.leaders.map(l=>`<div class="leadcard ${S.followed.has(l.login)?'done':''}" data-l="${esc(l.login)}">
+    <img src="${esc(l.avatar)}" alt="${esc(l.login)}" loading="lazy" onerror="this.style.visibility='hidden'">
+    <div class="b"><div class="n"><a href="${l.url}" target="_blank" rel="noopener">@${esc(l.login)}</a></div>
+      <div class="f">${l.kind==='org'?'组织':'个人'} · ${esc(l.field)}</div>
+      <div class="w">${esc(l.why)}</div>
+      <div class="r">代表作 ${esc(l.rep)}${l.repStars?' · ★ '+fmt(l.repStars):''}</div>
+      <div class="ops"><a class="btn sm" href="${l.url}" target="_blank" rel="noopener">前往关注 ↗</a>
+        <label class="chk"><input type="checkbox" ${S.followed.has(l.login)?'checked':''} data-chk="${esc(l.login)}">已关注</label></div>
+    </div></div>`).join('');
+  $('#v-leaders').innerHTML=`
+    <div class="eyebrow">PEOPLE & ORGS / 32 ACCOUNTS</div><h1 style="font-size:34px">大佬雷达</h1>
+    <p class="lead" style="font-size:14px;margin-top:10px">从标杆项目作者、近期核心贡献者与官方组织中筛出的关键账号。
+      连接器用的是 GitHub App 只读令牌，无法执行 follow；已配好一键完成脚本，一次用户级授权即可自动关注全部账号并把项目开源成仓库。</p>
+    <div class="leadbar" style="margin-top:26px">
+      <div class="prog"><div class="lb">关注进度 &nbsp; ${done} / ${total}</div>
+        <div class="track"><div class="fill" style="width:${(done/total*100).toFixed(1)}%"></div></div></div>
+      <button class="btn" id="cpall">复制全部账号</button>
+      <button class="btn" id="cpcmd">复制一键命令</button>
+      <button class="btn" id="clr">清空进度</button>
+    </div>
+    <p class="muted" style="font-size:12px;margin-bottom:20px">※ 一键命令：<code>python3 scripts/complete_github.py --token &lt;你的PAT&gt;</code>
+      （classic PAT 勾 <code>repo</code> + <code>user</code>）自动完成：建公开仓库 → 推送 19 个文件 → 关注 32 位 → 复核。
+      也可点「前往关注」打开主页手动 Follow，再勾选「已关注」记录进度。</p>
+    <div class="leadgrid">${cards}</div>`;
+  document.querySelectorAll('[data-chk]').forEach(c=>c.onchange=e=>{
+    const l=e.target.dataset.chk;
+    e.target.checked?S.followed.add(l):S.followed.delete(l);
+    localStorage.setItem('radar.followed',JSON.stringify([...S.followed]));
+    e.target.closest('.leadcard').classList.toggle('done',e.target.checked);paintProgress();
+  });
+  $('#cpall').onclick=()=>copy(D.leaders.map(l=>'@'+l.login).join('\n'));
+  $('#cpcmd').onclick=()=>copy('python3 scripts/complete_github.py --token <你的PAT>');
+  $('#clr').onclick=()=>{S.followed.clear();localStorage.removeItem('radar.followed');renderLeaders();toast('进度已清空');};
+}
+function paintProgress(){
+  const d=S.followed.size,t=D.leaders.length;
+  const el=document.querySelector('.leadbar .prog');if(!el)return;
+  el.querySelector('.lb').textContent=`关注进度   ${d} / ${t}`;
+  el.querySelector('.fill').style.width=(d/t*100).toFixed(1)+'%';
+}
+
+/* ============ PATH ============ */
+function renderPath(){
+  const st=D.path.map(s=>`<div class="stage"><div class="stbox">
+    <div class="no">STAGE ${s.stage}</div><h3>${esc(s.title)}</h3><div class="sub">${esc(s.sub)}</div>
+    <div class="do">${esc(s.do)}</div><div class="reposline">${s.repos.map(r=>
+      `<span class="rp" data-r="${esc(r)}">${esc(r)} ↗</span>`).join('')}</div></div></div>`).join('');
+  $('#v-path').innerHTML=`
+    <div class="eyebrow">LEARNING PATH / 4 STAGES</div><h1 style="font-size:34px">深度学习路线</h1>
+    <p class="lead" style="font-size:14px;margin-top:10px">每个阶段都绑定本雷达里的真实仓库，从裸机到端侧 Agent，边读源码边动手。</p>
+    <div class="sec" style="margin-top:30px"><div class="path">${st}</div></div>
+    <div class="sec"><div class="sechead"><div><h2>配套理论</h2></div></div>
+      <div class="panel"><p style="font-size:13px;color:var(--fg2);line-height:1.9">
+      建议以 <a href="https://github.com/harvard-edge/cs249r_book" target="_blank" style="color:var(--accent)">harvard-edge/cs249r_book</a>
+      作为系统理论主线（四卷覆盖 MLSys → Agentic AI → Physical AI），
+      以 <a href="https://github.com/nhivp/Awesome-Embedded" target="_blank" style="color:var(--accent)">nhivp/Awesome-Embedded</a>
+      作为嵌入式知识索引，再按上面的阶段逐个精读仓库源码。深度学习嵌入式的诀窍不是多跑模型，而是把「内存预算、调度、外设、发布」一起纳入设计。</p></div></div>`;
+  document.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{
+    const n=e.dataset.r; if(byName[n])openDrawer(n); else window.open('https://github.com/'+n,'_blank','noopener');
+  });
+}
+
+/* ============ BLUEPRINT ============ */
+function renderBlueprint(){
+  const b=D.blueprint;
+  $('#v-blueprint').innerHTML=`
+    <div class="eyebrow">PRODUCT BLUEPRINT / FROM INSIGHT TO PRODUCT</div>
+    <div class="bphero" style="margin-top:18px"><h1>${esc(b.name)}</h1>
+      <p class="lead" style="margin-top:12px;font-size:16px">${esc(b.tagline)}</p>
+      <div style="margin-top:18px"><span class="tag a">基于 260 个真实项目的调研结论</span>
+      <span class="tag b" style="margin-left:7px">4 层架构</span><span class="tag c" style="margin-left:7px">MVP 4 项</span></div></div>
+    <div class="sec" style="margin-top:34px"><div class="sechead"><div><h2>要解决的断层</h2></div></div>
+      <div class="panel"><p style="font-size:14px;color:var(--fg2);line-height:1.95">${esc(b.problem)}</p></div></div>
+    <div class="sec"><div class="sechead"><div><h2>四层架构</h2><p class="muted">每层都对应一个被验证过的开源范式</p></div></div>
+      <div class="pillars">${b.pillars.map(p=>`<div class="pil"><div class="k">LAYER ${p.k}</div>
+        <b>${esc(p.t)}</b><p>${esc(p.d)}</p></div>`).join('')}</div></div>
+    <div class="sec"><div class="sechead"><div><h2>一条命令的流水线</h2></div></div>
+      <div class="panel"><div class="flow">${b.flow.map((f,i)=>
+        `${i?'<span class="arrow">→</span>':''}<div class="fnode">${esc(f)}</div>`).join('')}</div></div></div>
+    <div class="sec"><div class="sechead"><div><h2>MVP 边界</h2><p class="muted">先做通一条端到端闭环，再扩板卡与模型</p></div></div>
+      <div class="panel"><ul class="mvp">${b.mvp.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div></div>`;
+}
+
+renderOverview();renderRadar();renderDeep();renderLeaders();renderPath();renderBlueprint();
+</script>
+</body>
+</html>
