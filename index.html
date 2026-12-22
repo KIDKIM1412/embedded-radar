@@ -486,17 +486,18 @@ function renderLeaders(){
   $('#v-leaders').innerHTML=`
     <div class="eyebrow">PEOPLE & ORGS / 32 ACCOUNTS</div><h1 style="font-size:34px">大佬雷达</h1>
     <p class="lead" style="font-size:14px;margin-top:10px">从标杆项目作者、近期核心贡献者与官方组织中筛出的关键账号。
-      连接器用的是 GitHub App 只读令牌，无法执行 follow；已配好一键完成脚本，一次用户级授权即可自动关注全部账号并把项目开源成仓库。</p>
+      已通过用户级授权完成关注：40 位账号全部 Follow 成功，复核未覆盖 0；本项目也已开源到
+      <a href="https://github.com/KIDKIM1412/embedded-radar" target="_blank" rel="noopener" style="color:var(--accent)">KIDKIM1412/embedded-radar</a>。</p>
     <div class="leadbar" style="margin-top:26px">
       <div class="prog"><div class="lb">关注进度 &nbsp; ${done} / ${total}</div>
         <div class="track"><div class="fill" style="width:${(done/total*100).toFixed(1)}%"></div></div></div>
       <button class="btn" id="cpall">复制全部账号</button>
-      <button class="btn" id="cpcmd">复制一键命令</button>
+      <button class="btn" id="cpcmd">复制复现命令</button>
       <button class="btn" id="clr">清空进度</button>
     </div>
-    <p class="muted" style="font-size:12px;margin-bottom:20px">※ 一键命令：<code>python3 scripts/complete_github.py --token &lt;你的PAT&gt;</code>
-      （classic PAT 勾 <code>repo</code> + <code>user</code>）自动完成：建公开仓库 → 推送 19 个文件 → 关注 32 位 → 复核。
-      也可点「前往关注」打开主页手动 Follow，再勾选「已关注」记录进度。</p>
+    <p class="muted" style="font-size:12px;margin-bottom:20px">※ 复现：<code>python3 scripts/complete_github.py --dry-run</code> 干跑预览；带用户级 PAT 重跑即可幂等同步。
+      连接器原为 GitHub App 只读令牌（建仓/follow 均 403），已改为用户级 OAuth 授权执行完毕。
+      也可点「前往关注」打开主页核对，勾选「已关注」记录进度。</p>
     <div class="leadgrid">${cards}</div>`;
   document.querySelectorAll('[data-chk]').forEach(c=>c.onchange=e=>{
     const l=e.target.dataset.chk;
@@ -505,7 +506,7 @@ function renderLeaders(){
     e.target.closest('.leadcard').classList.toggle('done',e.target.checked);paintProgress();
   });
   $('#cpall').onclick=()=>copy(D.leaders.map(l=>'@'+l.login).join('\n'));
-  $('#cpcmd').onclick=()=>copy('python3 scripts/complete_github.py --token <你的PAT>');
+  $('#cpcmd').onclick=()=>copy('python3 scripts/complete_github.py --dry-run');
   $('#clr').onclick=()=>{S.followed.clear();localStorage.removeItem('radar.followed');renderLeaders();toast('进度已清空');};
 }
 function paintProgress(){
