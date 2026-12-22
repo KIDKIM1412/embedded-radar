@@ -76,7 +76,7 @@ Zephyr 的设备树 + Kconfig、ESPHome 的 YAML 固件、LVGL v9 的 XML UI、x
 
 | 动作 | 结果 |
 | --- | --- |
-| 创建公开仓库 | [`KIDKIM1412/embedded-radar`](https://github.com/KIDKIM1412/embedded-radar)，推送 19 个文件（单 commit 到 `main`） |
+| 创建公开仓库 | [`KIDKIM1412/embedded-radar`](https://github.com/KIDKIM1412/embedded-radar)，推送 19 个交付文件（单 commit 到 `main`）+ `.nojekyll` |
 | 开启 GitHub Pages | https://kidkim1412.github.io/embedded-radar/ |
 | 关注大佬账号 | **40 位全部关注成功**，复核 `GET /user/following` 得 41 位（含原有 1 位），未覆盖 0 |
 | Star 标杆仓库 | 18/18 全部 star 成功 |
